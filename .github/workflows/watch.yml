@@ -1,0 +1,47 @@
+name: Co-op watch
+
+on:
+  schedule:
+    - cron: "7 * * * *"   # every hour (GitHub may delay scheduled runs a few minutes)
+  workflow_dispatch:       # lets you run it by hand from the Actions tab
+    inputs:
+      test:
+        description: "Just send a test notification"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: coop-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check for new co-ops
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python watcher.py ${{ github.event.inputs.test == 'true' && '--test' || '' }}
+
+      - name: Save state and dashboard data
+        run: |
+          git config user.name "coop-watch-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state docs
+          if git diff --cached --quiet; then
+            echo "Nothing changed"
+          else
+            git commit -m "Update listings"
+            git pull --rebase
+            git push
+          fi

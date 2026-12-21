@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Co-op Watcher</title>
+<style>
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --surface-2: #f0f2f5; --border: #e2e5ea;
+  --text: #16191f; --muted: #5f6672; --faint: #8a909a;
+  --accent: #2456d6; --accent-soft: #e6edfc;
+  --new: #0f8a4f; --new-soft: #e2f5ea;
+  --spring: #1f7a5c; --spring-soft: #e3f3ec;
+  --winter: #2f5fb3; --winter-soft: #e5edfa;
+  --other: #7a5a12; --other-soft: #f7efdc;
+  --warn: #a4400f; --warn-soft: #fdeee4;
+  --startup: #7b3fc4; --startup-soft: #f1e8fc;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1115; --surface: #171a20; --surface-2: #1e222a; --border: #2a2f39;
+    --text: #e8eaee; --muted: #a2a8b3; --faint: #737a86;
+    --accent: #7ea2ff; --accent-soft: #1d2a4a;
+    --new: #4fd18f; --new-soft: #133324;
+    --spring: #5fd0a6; --spring-soft: #143128;
+    --winter: #8db3ff; --winter-soft: #19274a;
+    --other: #e6c06a; --other-soft: #352a12;
+    --warn: #ff9b6a; --warn-soft: #3a1f12;
+    --startup: #c9a2ff; --startup-soft: #2c1d45;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 14px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+.wrap { max-width: 1180px; margin: 0 auto; padding: 28px 16px 48px; }
+header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; margin-bottom: 20px; }
+h1 { margin: 0; font-size: 24px; letter-spacing: -0.01em; }
+.sub { color: var(--muted); margin-top: 2px; }
+.status { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); color: var(--muted); font-size: 13px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--new); }
+.status.stale .dot { background: var(--warn); }
+.status.stale { color: var(--warn); }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.stat { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; cursor: pointer; text-align: left; font: inherit; color: inherit; }
+.stat:hover { border-color: var(--accent); }
+.stat .n { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.stat .l { color: var(--muted); font-size: 12.5px; }
+.stat.hl .n { color: var(--new); }
+
+.banner { background: var(--warn-soft); color: var(--warn); border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; font-size: 13px; }
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 12px; }
+.search { flex: 1 1 240px; min-width: 0; padding: 8px 12px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; }
+.search:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.seg { display: inline-flex; background: var(--surface-2); border-radius: 8px; padding: 3px; flex-wrap: wrap; }
+.seg button { border: 0; background: transparent; color: var(--muted); font: inherit; padding: 5px 11px; border-radius: 6px; cursor: pointer; }
+.seg button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.12); font-weight: 600; }
+.check { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); cursor: pointer; user-select: none; }
+select { padding: 7px 10px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; }
+.count { color: var(--faint); font-size: 13px; margin: 4px 2px 8px; }
+
+.list { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.row { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 2fr) 150px minmax(0, 1.1fr) 110px 84px; gap: 14px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--border); }
+.row:first-child { border-top: 0; }
+.row.head { background: var(--surface-2); color: var(--faint); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; padding-top: 9px; padding-bottom: 9px; }
+.row:not(.head):hover { background: var(--surface-2); }
+.co { font-weight: 600; overflow-wrap: anywhere; }
+.title { overflow-wrap: anywhere; }
+.title a { color: var(--text); text-decoration: none; }
+.title a:hover { color: var(--accent); text-decoration: underline; }
+.loc, .when { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.badges { display: flex; flex-wrap: wrap; gap: 4px; }
+.b { font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.b.spring { color: var(--spring); background: var(--spring-soft); }
+.b.winter { color: var(--winter); background: var(--winter-soft); }
+.b.other { color: var(--other); background: var(--other-soft); }
+.b.startup { color: var(--startup); background: var(--startup-soft); }
+.b.yc { color: #fff; background: #f26522; }
+.b.remote { color: var(--accent); background: var(--accent-soft); }
+.b.new { color: var(--new); background: var(--new-soft); margin-left: 6px; vertical-align: 1px; }
+.apply { justify-self: end; color: var(--accent); background: var(--accent-soft); text-decoration: none; font-weight: 600; font-size: 13px; padding: 6px 12px; border-radius: 7px; }
+.apply:hover { filter: brightness(0.95); }
+.empty { padding: 40px 16px; text-align: center; color: var(--muted); }
+.more { display: block; width: 100%; padding: 12px; border: 0; border-top: 1px solid var(--border); background: var(--surface); color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
+
+details { margin-top: 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; }
+summary { cursor: pointer; font-weight: 600; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.5 ui-monospace, Consolas, monospace; color: var(--muted); margin: 10px 0 0; }
+.info { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+code { font: 12px ui-monospace, Consolas, monospace; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+
+@media (max-width: 900px) {
+  .stats { grid-template-columns: repeat(3, 1fr); }
+  .row.head { display: none; }
+  .row { grid-template-columns: 1fr auto; gap: 4px 12px; }
+  .co { grid-column: 1; }
+  .apply { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  .title, .badges, .loc, .when { grid-column: 1; }
+}
+@media (max-width: 520px) {
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .stat .n { font-size: 22px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Co-op Watcher</h1>
+      <div class="sub">Spring &amp; Winter 2027 · Software, data &amp; ML</div>
+    </div>
+    <div class="status" id="status"><span class="dot"></span><span id="statusText"></span></div>
+  </header>
+
+  <div class="stats" id="stats"></div>
+  <div id="errors"></div>
+
+  <div class="toolbar">
+    <input class="search" id="q" type="search" placeholder="Search company, title, or location">
+    <div class="seg" id="termSeg">
+      <button data-v="all" class="on">All</button>
+      <button data-v="Spring">Spring</button>
+      <button data-v="Winter">Winter</button>
+      <button data-v="Startup">Startups</button>
+      <button data-v="YC">YC</button>
+      <button data-v="Remote">Remote</button>
+      <button data-v="Company">Company pages</button>
+    </div>
+    <label class="check"><input type="checkbox" id="newOnly"> New this week</label>
+    <select id="sort" aria-label="Sort">
+      <option value="seen">Newest found</option>
+      <option value="posted">Recently posted</option>
+      <option value="company">Company A–Z</option>
+    </select>
+  </div>
+  <div class="count" id="count"></div>
+  <div class="list" id="list"></div>
+
+  <details>
+    <summary>Recent activity</summary>
+    <pre id="log"></pre>
+  </details>
+  <details>
+    <summary>Settings</summary>
+    <p class="info" id="settings"></p>
+  </details>
+</div>
+
+<script type="module">
+async function load(path) {
+  try { const r = await fetch(path + "?t=" + Date.now(), { cache: "no-store" }); return r.ok ? await r.json() : null; }
+  catch (e) { return null; }
+}
+const [DATA, STATUS] = await Promise.all([load("data.json"), load("status.json")]);
+const D = {
+  checked_at: Date.now() / 1000, jobs: [], errors: [], log: [], companies: {}, sources: [],
+  ...(DATA || {}), ...(STATUS || {}),
+};
+if (!DATA) D.errors = ["No listings yet. The first cloud check hasn't finished."];
+const DAY = 86400, now = Date.now() / 1000;
+const isNew = (j, days) => j.first_seen > 0 && now - j.first_seen < days * DAY;
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function ago(t) {
+  if (!t) return "";
+  const s = now - t;
+  if (s < 3600) return Math.max(1, Math.round(s / 60)) + "m ago";
+  if (s < DAY) return Math.round(s / 3600) + "h ago";
+  if (s < 30 * DAY) return Math.round(s / DAY) + "d ago";
+  return new Date(t * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+// Status
+const age = now - D.checked_at;
+const when = new Date(D.checked_at * 1000).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" });
+document.getElementById("statusText").textContent = age > 2.5 * 3600
+  ? `Last check ${ago(D.checked_at)}. GitHub may be delayed.`
+  : `Last checked ${when} · checks hourly`;
+if (age > 2.5 * 3600) document.getElementById("status").classList.add("stale");
+
+// Stats
+const jobs = D.jobs;
+const has = (j, t) => j.term.includes(t);
+const stats = [
+  { n: jobs.length, l: "Tracking now", f: { term: "all", newOnly: false } },
+  { n: jobs.filter(j => isNew(j, 1)).length, l: "New in last 24h", hl: true, f: { term: "all", newOnly: true, days: 1 } },
+  { n: jobs.filter(j => isNew(j, 7)).length, l: "New this week", hl: true, f: { term: "all", newOnly: true } },
+  { n: jobs.filter(j => has(j, "Spring")).length, l: "Spring 2027", f: { term: "Spring", newOnly: false } },
+  { n: jobs.filter(j => has(j, "Winter")).length, l: "Winter 2027", f: { term: "Winter", newOnly: false } },
+  { n: jobs.filter(j => j.startup).length, l: "Startups", f: { term: "Startup", newOnly: false } },
+  { n: jobs.filter(j => j.remote).length, l: "Remote", f: { term: "Remote", newOnly: false } },
+];
+const statsEl = document.getElementById("stats");
+stats.forEach(s => {
+  const b = document.createElement("button");
+  b.className = "stat" + (s.hl && s.n ? " hl" : "");
+  b.innerHTML = `<div class="n">${s.n}</div><div class="l">${s.l}</div>`;
+  b.onclick = () => { state.term = s.f.term; state.newOnly = s.f.newOnly; state.days = s.f.days || 7; syncControls(); render(); };
+  statsEl.appendChild(b);
+});
+
+if (D.errors.length) {
+  document.getElementById("errors").innerHTML =
+    `<div class="banner"><strong>Some sources failed on the last check:</strong> ${D.errors.map(esc).join(" · ")}</div>`;
+}
+
+// Filters
+const state = { q: "", term: "all", newOnly: false, days: 7, sort: "seen", limit: 100 };
+try { Object.assign(state, JSON.parse(localStorage.getItem("coopwatch") || "{}"), { limit: 100 }); } catch (e) {}
+const save = () => { try { localStorage.setItem("coopwatch", JSON.stringify({ term: state.term, sort: state.sort })); } catch (e) {} };
+
+function syncControls() {
+  document.getElementById("q").value = state.q;
+  document.getElementById("newOnly").checked = state.newOnly;
+  document.getElementById("sort").value = state.sort;
+  document.querySelectorAll("#termSeg button").forEach(b => b.classList.toggle("on", b.dataset.v === state.term));
+}
+
+function badges(j) {
+  const terms = j.term === "Check posting"
+    ? `<span class="b other">Check posting</span>`
+    : j.term.split(", ").map(t => `<span class="b ${t.startsWith("Spring") ? "spring" : "winter"}">${esc(t)}</span>`).join("");
+  return terms + (j.startup ? `<span class="b startup">Startup</span>` : "") + (j.yc ? `<span class="b yc">YC</span>` : "")
+    + (j.remote ? `<span class="b remote">Remote</span>` : "");
+}
+
+function render() {
+  const q = state.q.trim().toLowerCase();
+  let rows = jobs.filter(j =>
+    (state.term === "all" ||
+      (state.term === "Startup" ? j.startup :
+       state.term === "YC" ? j.yc :
+       state.term === "Remote" ? j.remote :
+       state.term === "Company" ? j.source === "Company page" : has(j, state.term))) &&
+    (!state.newOnly || isNew(j, state.days)) &&
+    (!q || `${j.company} ${j.title} ${j.location}`.toLowerCase().includes(q)));
+  const by = {
+    seen: (a, b) => (b.first_seen - a.first_seen) || ((b.posted || 0) - (a.posted || 0)),
+    posted: (a, b) => (b.posted || 0) - (a.posted || 0),
+    company: (a, b) => a.company.localeCompare(b.company) || a.title.localeCompare(b.title),
+  }[state.sort];
+  rows.sort(by);
+
+  document.getElementById("count").textContent =
+    `${rows.length} listing${rows.length === 1 ? "" : "s"}` + (state.newOnly ? ` found in the last ${state.days === 1 ? "24 hours" : "7 days"}` : "");
+
+  const list = document.getElementById("list");
+  if (!rows.length) {
+    list.innerHTML = `<div class="empty">${state.newOnly ? "Nothing new yet. You'll get a phone alert when something shows up." : "No listings match."}</div>`;
+    return;
+  }
+  const shown = rows.slice(0, state.limit);
+  list.innerHTML =
+    `<div class="row head"><div>Company</div><div>Role</div><div>Term</div><div>Location</div><div>Posted</div><div></div></div>` +
+    shown.map(j => `<div class="row">
+      <div class="co">${esc(j.company)}</div>
+      <div class="title"><a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.title)}</a>${isNew(j, 7) ? `<span class="b new">NEW</span>` : ""}</div>
+      <div class="badges">${badges(j)}</div>
+      <div class="loc">${esc(j.location)}</div>
+      <div class="when" title="${j.first_seen ? "Found " + ago(j.first_seen) : "Listed before watching began"}">${ago(j.posted) || "—"}</div>
+      <a class="apply" href="${esc(j.url)}" target="_blank" rel="noopener">Apply</a>
+    </div>`).join("") +
+    (rows.length > shown.length ? `<button class="more" id="more">Show ${Math.min(100, rows.length - shown.length)} more of ${rows.length - shown.length}</button>` : "");
+  const more = document.getElementById("more");
+  if (more) more.onclick = () => { state.limit += 100; render(); };
+}
+
+document.getElementById("q").oninput = e => { state.q = e.target.value; state.limit = 100; render(); };
+document.getElementById("newOnly").onchange = e => { state.newOnly = e.target.checked; state.days = 7; state.limit = 100; render(); };
+document.getElementById("sort").onchange = e => { state.sort = e.target.value; save(); render(); };
+document.querySelectorAll("#termSeg button").forEach(b => b.onclick = () => { state.term = b.dataset.v; state.limit = 100; save(); syncControls(); render(); });
+
+document.getElementById("log").textContent = D.log.join("\n") || "No activity yet.";
+const co = D.companies || {};
+const coList = ["greenhouse", "lever", "ashby"].filter(k => (co[k] || []).length).map(k => `${k}: ${co[k].join(", ")}`).join(" · ")
+  + (D.startup_boards ? ` · plus ${D.startup_boards} startup job boards` : "");
+document.getElementById("settings").innerHTML =
+  `Sources: ${esc((D.sources || []).join(", "))}. Company pages watched: ${esc(coList || "none")}. ` +
+  `Checks run hourly on GitHub Actions, so they keep going when your computer is off. ` +
+  `Edit <code>config.json</code> in the repository to change companies or filters.`;
+
+syncControls();
+render();
+// Pick up the next hourly rebuild if the tab is left open.
+setInterval(() => { if (!document.hidden) location.reload(); }, 15 * 60 * 1000);
+</script>
+</body>
+</html>
