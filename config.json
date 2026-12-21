@@ -12,7 +12,7 @@
   "role_keywords": "software|developer|engineer|swe|data|machine learning|\\bml\\b|\\bai\\b|computer|cloud|devops|security|\\bit\\b|web|backend|frontend|full.?stack",
   "exclude_keywords": "mechanical|manufacturing|electrical|optical|industrial|quality|reliability|supply|sourcing|\\bcad\\b|harness|radiation|aerospace|\\bic\\b|rtl|\\bdft\\b|physical design|verification|validation|analog|field test|flight test|environmental test|low observables|guidance|business operations|finance|sales|marketing|neuroengineer|support engineer|hardware",
   "max_pushes_per_run": 10,
-  "dashboard_url": "",
+  "dashboard_url": "https://srikarb-jpg.github.io/coop-watcher/",
   "jobright_repos": [
     "2026-Software-Engineer-Internship",
     "2026-Data-Analysis-Internship"
