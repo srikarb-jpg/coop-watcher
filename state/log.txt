@@ -8,3 +8,5 @@
 2026-12-21 17:06:28 UTC checked 720 listings, 0 new
 2026-12-21 17:09:21 UTC watching Fall 2027: recorded 221 current listings quietly, alerts start next check
 2026-12-21 17:09:21 UTC checked 221 listings, 0 new
+2026-12-21 23:30:21 UTC NEW: BAE Systems | Software or Computer Engineering Co-op 2027 | https://jobright.ai/jobs/info/6b16d9496bbb371406baab61
+2026-12-21 23:30:22 UTC checked 221 listings, 1 new
