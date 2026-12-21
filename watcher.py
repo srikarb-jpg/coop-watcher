@@ -2,14 +2,13 @@
 even when your computer is off.
 
 Every run it:
-  1. Collects Spring/Winter 2027 software, data and ML co-ops and off-season
-     internships from several public sources.
+  1. Collects Fall 2027 software, data and ML co-ops and internships from several public sources.
   2. Sends an ntfy push to your phone for each listing it hasn't seen before.
   3. Rebuilds the dashboard data in docs/ (served by GitHub Pages).
 
 Sources:
   - SimplifyJobs off-season list (GitHub)
-  - vanshb03 Summer2027-Internships, Spring and Winter listings (GitHub)
+  - vanshb03 Summer2027-Internships, Fall listings (GitHub)
   - Jobright / Intern-list daily lists: Software Engineering + Data Analysis (GitHub)
   - SpeedyApply 2027 SWE list (GitHub)
   - Company and startup career pages on Greenhouse, Lever and Ashby (public APIs)
@@ -50,8 +49,9 @@ CATEGORIES = set(CONFIG["simplify_categories"])
 ROLE_RE = re.compile(CONFIG["role_keywords"], re.I)
 EXCLUDE_RE = re.compile(CONFIG["exclude_keywords"], re.I)
 COOP_RE = re.compile(r"\bco-?op\b|\bintern(s|ship|ships)?\b", re.I)
-WRONG_TERM_RE = re.compile(r"summer|fall|autumn", re.I)
-TITLE_TERM_RE = re.compile(r"\b(spring|winter)\b[^0-9]{0,15}(?:20)?'?27\b", re.I)
+WRONG_TERM_RE = re.compile(r"\b(summer|spring|winter)\b", re.I)
+TITLE_TERM_RE = re.compile(r"\b(fall|autumn)\b[^0-9]{0,15}(?:20)?'?27\b", re.I)
+VANSH_FALL_SINCE = 1790812800  # 2026-10-01: vansh's Fall tag has no year; earlier = Fall 2026
 GRAD_YEAR_RE = re.compile(r"grad(uation)?\s*(year|date)", re.I)
 REMOTE_RE = re.compile(r"\bremote\b", re.I)
 
@@ -96,7 +96,7 @@ YC_NAMES = {norm(n) for n in CONFIG.get("yc", [])}
 def title_term(title):
     if GRAD_YEAR_RE.search(title):
         return "Check posting"
-    found = sorted({m.group(1).title() + " 2027" for m in TITLE_TERM_RE.finditer(title)})
+    found = sorted({"Fall 2027" for m in TITLE_TERM_RE.finditer(title)})
     return ", ".join(found) or "Check posting"
 
 
@@ -110,7 +110,7 @@ def board_match(title):
 
 
 def list_match(title):
-    """General lists mix every season: require Spring/Winter 2027 (or a co-op with no
+    """General lists mix every season: require Fall 2027 (or a co-op with no
     other season named) in the title."""
     if not (COOP_RE.search(title) and role_ok(title)) or GRAD_YEAR_RE.search(title):
         return False
@@ -141,7 +141,7 @@ def from_simplify():
     for x in get_json(url):
         terms = TERMS.intersection(x.get("terms", []))
         if not x.get("active") or not x.get("is_visible", True):
-            if terms:  # closed Spring/Winter 2027 listing
+            if terms:  # closed Fall 2027 listing
                 HISTORY.append({"company": x["company_name"], "title": x["title"]})
             continue
         if not terms or x.get("category") not in CATEGORIES or not ROLE_RE.search(x["title"]):
@@ -158,14 +158,16 @@ def from_vansh():
     out = []
     for x in get_json(url):
         season = x.get("season")
+        is_2027 = season == "Fall" and ("2027" in x["title"] or "2026" not in x["title"]
+                                        and (x.get("date_posted") or 0) >= VANSH_FALL_SINCE)
         if not x.get("active") or not x.get("is_visible", True):
-            if season in ("Spring", "Winter"):  # closed Spring/Winter listing
+            if is_2027:  # closed Fall 2027 listing
                 HISTORY.append({"company": x["company_name"], "title": x["title"]})
             continue
-        if season not in ("Spring", "Winter") or not role_ok(x["title"]):
+        if not is_2027 or not role_ok(x["title"]):
             continue
         out.append(job("vansh", x["id"], "Vansh list", x["company_name"], x["title"],
-                       f"{season} 2027", ", ".join(x.get("locations", [])[:2]),
+                       "Fall 2027", ", ".join(x.get("locations", [])[:2]),
                        x["url"], x.get("date_posted")))
     return out
 
@@ -368,10 +370,11 @@ def main():
     jobs = list({j["id"]: j for j in jobs}.values())
 
     state = load_json(STATE_FILE, None)
-    first_run = state is None
+    first_run = state is None or state.get("_terms") != sorted(TERMS)
     seen = dict(state or {})
     known = set(seen.pop("_sources", []))
     fps = set(seen.pop("_fps", []))
+    seen.pop("_terms", None)
     now = int(time.time())
 
     unseen = [j for j in jobs if j["id"] not in seen]
@@ -396,7 +399,7 @@ def main():
         fps.add(fp)
 
     if first_run:
-        log(f"first run: recorded {len(jobs)} listings, no alerts")
+        log(f"watching {', '.join(sorted(TERMS))}: recorded {len(jobs)} current listings quietly, alerts start next check")
     newly_quiet = sorted({src_key(j["id"]) for j in unseen} - known) if not first_run else []
     if newly_quiet:
         log(f"new sources recorded quietly: {', '.join(newly_quiet)}")
@@ -429,6 +432,7 @@ def main():
         return
     seen["_sources"] = sorted(known | configured_sources())
     seen["_fps"] = sorted(fps)
+    seen["_terms"] = sorted(TERMS)
     STATE_FILE.write_text(json.dumps(seen), "utf-8")
 
     # One dashboard row per job even when several sources list it.

@@ -111,7 +111,7 @@ code { font: 12px ui-monospace, Consolas, monospace; background: var(--surface-2
   <header>
     <div>
       <h1>Co-op Watcher</h1>
-      <div class="sub">Spring &amp; Winter 2027 · Software, data &amp; ML</div>
+      <div class="sub">Fall 2027 · Software, data &amp; ML co-ops</div>
     </div>
     <div class="status" id="status"><span class="dot"></span><span id="statusText"></span></div>
   </header>
@@ -123,8 +123,7 @@ code { font: 12px ui-monospace, Consolas, monospace; background: var(--surface-2
     <input class="search" id="q" type="search" placeholder="Search company, title, or location">
     <div class="seg" id="termSeg">
       <button data-v="all" class="on">All</button>
-      <button data-v="Spring">Spring</button>
-      <button data-v="Winter">Winter</button>
+      <button data-v="Coop">Co-ops</button>
       <button data-v="Startup">Startups</button>
       <button data-v="YC">YC</button>
       <button data-v="Remote">Remote</button>
@@ -185,12 +184,13 @@ if (age > 2.5 * 3600) document.getElementById("status").classList.add("stale");
 // Stats
 const jobs = D.jobs;
 const has = (j, t) => j.term.includes(t);
+const isCoop = j => /\bco-?op\b/i.test(j.title);
 const stats = [
   { n: jobs.length, l: "Tracking now", f: { term: "all", newOnly: false } },
   { n: jobs.filter(j => isNew(j, 1)).length, l: "New in last 24h", hl: true, f: { term: "all", newOnly: true, days: 1 } },
   { n: jobs.filter(j => isNew(j, 7)).length, l: "New this week", hl: true, f: { term: "all", newOnly: true } },
-  { n: jobs.filter(j => has(j, "Spring")).length, l: "Spring 2027", f: { term: "Spring", newOnly: false } },
-  { n: jobs.filter(j => has(j, "Winter")).length, l: "Winter 2027", f: { term: "Winter", newOnly: false } },
+  { n: jobs.filter(j => has(j, "Fall")).length, l: "Fall 2027 confirmed", f: { term: "all", newOnly: false } },
+  { n: jobs.filter(isCoop).length, l: "Co-ops", f: { term: "Coop", newOnly: false } },
   { n: jobs.filter(j => j.startup).length, l: "Startups", f: { term: "Startup", newOnly: false } },
   { n: jobs.filter(j => j.remote).length, l: "Remote", f: { term: "Remote", newOnly: false } },
 ];
@@ -211,6 +211,7 @@ if (D.errors.length) {
 // Filters
 const state = { q: "", term: "all", newOnly: false, days: 7, sort: "seen", limit: 100 };
 try { Object.assign(state, JSON.parse(localStorage.getItem("coopwatch") || "{}"), { limit: 100 }); } catch (e) {}
+if (!document.querySelector(`#termSeg button[data-v="${state.term}"]`)) state.term = "all";
 const save = () => { try { localStorage.setItem("coopwatch", JSON.stringify({ term: state.term, sort: state.sort })); } catch (e) {} };
 
 function syncControls() {
@@ -223,7 +224,7 @@ function syncControls() {
 function badges(j) {
   const terms = j.term === "Check posting"
     ? `<span class="b other">Check posting</span>`
-    : j.term.split(", ").map(t => `<span class="b ${t.startsWith("Spring") ? "spring" : "winter"}">${esc(t)}</span>`).join("");
+    : j.term.split(", ").map(t => `<span class="b winter">${esc(t)}</span>`).join("");
   return terms + (j.startup ? `<span class="b startup">Startup</span>` : "") + (j.yc ? `<span class="b yc">YC</span>` : "")
     + (j.remote ? `<span class="b remote">Remote</span>` : "");
 }
@@ -235,6 +236,7 @@ function render() {
       (state.term === "Startup" ? j.startup :
        state.term === "YC" ? j.yc :
        state.term === "Remote" ? j.remote :
+       state.term === "Coop" ? isCoop(j) :
        state.term === "Company" ? j.source === "Company page" : has(j, state.term))) &&
     (!state.newOnly || isNew(j, state.days)) &&
     (!q || `${j.company} ${j.title} ${j.location}`.toLowerCase().includes(q)));

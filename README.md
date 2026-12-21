@@ -1,18 +1,18 @@
 # Co-op Watcher
 
-Watches for new Spring and Winter 2027 software, data and ML co-ops and off-season
+Watches for new Fall 2027 software, data and ML co-ops and
 internships, sends a phone notification for each new one, and keeps a searchable
 dashboard. It runs every hour on GitHub Actions, so it works when my computer is off.
 
 **Sources**
 - SimplifyJobs off-season list
-- vanshb03 Summer2027-Internships (Spring and Winter listings)
+- vanshb03 Summer2027-Internships (Fall listings)
 - Jobright / Intern-list daily lists (Software Engineering, Data Analysis)
 - SpeedyApply 2027 SWE list
 - About 75 company and startup career pages on Greenhouse, Lever and Ashby
 
 **How it works**
-- `watcher.py` collects listings, filters them to Spring/Winter 2027 software roles,
+- `watcher.py` collects listings, filters them to Fall 2027 software roles,
   and merges the same job when several sources list it.
 - New listings are pushed to my phone through [ntfy](https://ntfy.sh). The topic is
   stored as the `NTFY_TOPIC` repository secret.
