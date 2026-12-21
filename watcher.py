@@ -57,6 +57,7 @@ REMOTE_RE = re.compile(r"\bremote\b", re.I)
 
 ERRORS = []
 FAILED = set()
+HISTORY = []  # closed/older listings from the big lists, used to recognize reposts
 
 
 def log(msg):
@@ -139,8 +140,11 @@ def from_simplify():
     out = []
     for x in get_json(url):
         terms = TERMS.intersection(x.get("terms", []))
-        if (not (x.get("active") and x.get("is_visible", True)) or not terms
-                or x.get("category") not in CATEGORIES or not ROLE_RE.search(x["title"])):
+        if not x.get("active") or not x.get("is_visible", True):
+            if terms:  # closed Spring/Winter 2027 listing
+                HISTORY.append({"company": x["company_name"], "title": x["title"]})
+            continue
+        if not terms or x.get("category") not in CATEGORIES or not ROLE_RE.search(x["title"]):
             continue
         out.append(job("simplify", x["id"], "Simplify", x["company_name"], x["title"],
                        ", ".join(sorted(terms)), ", ".join(x.get("locations", [])[:2]),
@@ -154,8 +158,11 @@ def from_vansh():
     out = []
     for x in get_json(url):
         season = x.get("season")
-        if (season not in ("Spring", "Winter") or not x.get("active")
-                or not x.get("is_visible", True) or not role_ok(x["title"])):
+        if not x.get("active") or not x.get("is_visible", True):
+            if season in ("Spring", "Winter"):  # closed Spring/Winter listing
+                HISTORY.append({"company": x["company_name"], "title": x["title"]})
+            continue
+        if season not in ("Spring", "Winter") or not role_ok(x["title"]):
             continue
         out.append(job("vansh", x["id"], "Vansh list", x["company_name"], x["title"],
                        f"{season} 2027", ", ".join(x.get("locations", [])[:2]),
@@ -194,7 +201,8 @@ def from_jobright():
             link = links[0][1].split("?")[0]
             jid = link.rstrip("/").rsplit("/", 1)[-1]
             out.append(job("jobright", jid, "Intern-list", company, title, title_term(title),
-                           cells[2], link, None, "remote" in cells[3].lower()))
+                           cells[2], link, month_day_to_epoch(cells[4]),
+                           "remote" in cells[3].lower()))
     return out
 
 
@@ -220,9 +228,24 @@ def from_speedyapply():
             continue
         url = hrefs[0]
         jid = hashlib.sha1(url.encode()).hexdigest()[:16]
+        age = re.match(r"(\d+)\s*([hdwm])", TAGS.sub("", cells[-1]).strip())
+        posted = None
+        if age:
+            unit = {"h": 3600, "d": 86400, "w": 7 * 86400, "m": 30 * 86400}[age.group(2)]
+            posted = int(time.time()) - int(age.group(1)) * unit
         out.append(job("speedy", jid, "SpeedyApply", company, title, title_term(title),
-                       TAGS.sub("", cells[2]).strip(), url))
+                       TAGS.sub("", cells[2]).strip(), url, posted))
     return out
+
+
+def month_day_to_epoch(s):
+    """'Dec 21' -> epoch for that date (this year, or last year if that's in the future)."""
+    try:
+        t = time.strptime(f"{s.strip()} {time.gmtime().tm_year}", "%b %d %Y")
+        epoch = int(time.mktime(t))
+        return epoch - 365 * 86400 if epoch > time.time() + 86400 else epoch
+    except Exception:
+        return None
 
 
 def iso_to_epoch(s):
@@ -244,8 +267,9 @@ def from_board(platform, slug, startup):
 
     if platform == "gh":
         for j in get_json(f"https://boards-api.greenhouse.io/v1/boards/{slug}/jobs")["jobs"]:
+            # updated_at changes on edits, so only first_published counts as a post date
             add(j["id"], j["title"], (j.get("location") or {}).get("name"), j["absolute_url"],
-                iso_to_epoch(j.get("first_published") or j.get("updated_at") or ""))
+                iso_to_epoch(j.get("first_published") or ""))
     elif platform == "lever":
         for j in get_json(f"https://api.lever.co/v0/postings/{slug}?mode=json"):
             created = j.get("createdAt")
@@ -353,12 +377,22 @@ def main():
     unseen = [j for j in jobs if j["id"] not in seen]
     fps |= {fingerprint(j) for j in jobs if j["id"] in seen}
     alerts = []
+    closed = {fingerprint(h) for h in HISTORY}
+    max_age = CONFIG.get("max_alert_age_days", 3) * 86400
+    skipped = {"repost": 0, "old": 0}
     for j in unseen:
         fp = fingerprint(j)
         quiet = first_run or src_key(j["id"]) not in known or fp in fps
         seen[j["id"]] = 0 if (first_run or src_key(j["id"]) not in known) else now
         if not quiet:
-            alerts.append(j)
+            if fp in closed:  # same company + role was listed before and closed: a repost
+                skipped["repost"] += 1
+                log(f"skip repost: {j['company']} | {j['title']}")
+            elif j.get("posted") and now - j["posted"] > max_age:  # not a fresh release
+                skipped["old"] += 1
+                log(f"skip old posting: {j['company']} | {j['title']}")
+            else:
+                alerts.append(j)
         fps.add(fp)
 
     if first_run:
@@ -387,7 +421,9 @@ def main():
                      CONFIG.get("dashboard_url"))
             except Exception as e:
                 fail("ntfy", e)
-    log(f"checked {len(jobs)} listings, {len(alerts)} new")
+    log(f"checked {len(jobs)} listings, {len(alerts)} new"
+        + (f" ({skipped['repost']} reposts, {skipped['old']} older postings skipped)"
+           if any(skipped.values()) else ""))
 
     if dry:
         return

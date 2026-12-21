@@ -221,5 +221,6 @@
     "reducto": "Reducto",
     "infisical": "Infisical",
     "airbyte": "Airbyte"
-  }
+  },
+  "max_alert_age_days": 3
 }
