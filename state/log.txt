@@ -21,3 +21,5 @@
 2026-12-23 08:40:11 UTC checked 218 listings, 0 new
 2026-12-23 16:28:47 UTC NEW: Honda | Information Technology/Data Analytics Co-op Intern | https://careers.honda.com/us/en/job/13758
 2026-12-23 16:28:48 UTC checked 219 listings, 1 new
+2026-12-23 21:53:13 UTC NEW: Co-operators | Full-Stack Developer Co-op | https://jobright.ai/jobs/info/6b2bfee4c59bb841665faa07
+2026-12-23 21:53:14 UTC checked 218 listings, 1 new
