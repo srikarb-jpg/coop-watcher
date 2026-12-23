@@ -16,3 +16,5 @@
 2026-12-22 14:53:53 UTC checked 223 listings, 0 new
 2026-12-22 20:46:45 UTC NEW: Greenheck Group | Data Analyst Co-op | https://jobright.ai/jobs/info/6b0084fb0f536e0ba7274999
 2026-12-22 20:46:45 UTC checked 217 listings, 1 new
+2026-12-23 01:13:52 UTC NEW: Baxter International Inc. | Associate Data Scientist Co-op | https://jobright.ai/jobs/info/6b2afc0882ee6486b0b55117
+2026-12-23 01:13:52 UTC checked 218 listings, 1 new
