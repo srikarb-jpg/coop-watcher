@@ -33,3 +33,7 @@
 2026-12-25 17:37:01 UTC jobright failed: HTTP Error 503: Backend.max_conn reached
 2026-12-25 17:37:12 UTC NEW: Hendrickson | Machine Learning Co-op | https://myjobs.adp.com/hendrickson/cx/job-details?reqId=5001228579406
 2026-12-25 17:37:12 UTC checked 216 listings, 1 new
+2026-12-25 22:43:06 UTC skip old posting: Engramme | Full-Stack Software Engineer - Co-op / extended internship
+2026-12-25 22:43:06 UTC skip old posting: Engramme | Back-End Software Engineer - Co-op / extended internship
+2026-12-25 22:43:06 UTC NEW: Stellantis | Planning Student Program Intern - Data Analytics | https://myjobs.adp.com/stellantisexternalcx/cx/job-details?reqId=5001227195300
+2026-12-25 22:43:06 UTC checked 217 listings, 1 new (0 reposts, 2 older postings skipped)
