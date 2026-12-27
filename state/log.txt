@@ -50,3 +50,6 @@
 2026-12-27 06:59:43 UTC checked 221 listings, 0 new
 2026-12-27 14:23:35 UTC NEW: Shield | June 2027 Co-Op - Software Engineer Intern | https://jobright.ai/jobs/info/6b14015019a2251d9057f148
 2026-12-27 14:23:36 UTC checked 222 listings, 1 new
+2026-12-27 19:35:58 UTC NEW: BAE Systems | Embedded Software Engineering Co-Op III (Summer/Fall 2027) , Navigation and Sensor Systems | https://jobright.ai/jobs/info/6aa15bf92f936e4a53dab61d
+2026-12-27 19:35:58 UTC ntfy failed: HTTP Error 429: Too Many Requests
+2026-12-27 19:35:58 UTC checked 222 listings, 1 new
