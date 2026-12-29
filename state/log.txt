@@ -57,3 +57,8 @@
 2026-12-27 23:40:24 UTC checked 223 listings, 1 new
 2026-12-28 05:56:36 UTC checked 223 listings, 0 new
 2026-12-28 16:15:17 UTC checked 222 listings, 0 new
+2026-12-29 00:56:12 UTC NEW: Vodafone | Level 6 Data Scientist Apprentice | https://vodafone.eightfold.ai/careers/job/563018698590887
+2026-12-29 00:56:12 UTC NEW: Keurig Dr Pepper | Quality Data Analytics Co-op - Quality Data Analytics, Research & Development | https://kdrp.eightfold.ai/careers/job/1305714951840
+2026-12-29 00:56:12 UTC NEW: Keurig Dr Pepper | Platform Integrations/eCommerce Co-op - Platform Integrations/eCommerce, Engineering/Technology | https://kdrp.eightfold.ai/careers/job/1305713746420
+2026-12-29 00:56:12 UTC NEW: Keurig Dr Pepper | Platform Integrations/eCommerce Co-op, Engineering/Technology | https://go.vansh.nyc/2bH
+2026-12-29 00:56:12 UTC checked 225 listings, 4 new
